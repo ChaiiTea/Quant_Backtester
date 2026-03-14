@@ -3,7 +3,7 @@ from backtester.data_handler      import DataHandler
 from backtester.portfolio         import Portfolio
 from backtester.execution_handler import ExecutionHandler
 from backtester.engine            import BacktestEngine
-from strategies.sma_crossover     import SMACrossover
+from stratergies.sma_crossover     import SMACrossover
 from performance.metrics          import calculate_metrics, print_metrics
 
 

@@ -33,26 +33,35 @@ class BacktestEngine:
         self.start_time        = None
 
     async def run(self):
-        """
-        Main entry point. Streams all data into the queue,
-        then processes every event until the queue is empty.
-        """
         print("\n" + "="*50)
         print("  BACKTESTER STARTING")
         print("="*50 + "\n")
 
         self.start_time = time.perf_counter()
 
-        # Step 1: load all market data into the queue
-        await self.data_handler.stream_data(self.event_queue)
-
-        # Step 2: process events one by one until queue is drained
-        while not self.event_queue.empty():
-            event = await self.event_queue.get()
+    # Process one market event at a time, then drain any
+    # signals/orders/fills it generated before moving to the next
+        for timestamp, row in self.data_handler.data.iterrows():
+            from backtester.events import MarketEvent
+            event = MarketEvent(
+                symbol    = self.data_handler.symbol,
+                timestamp = timestamp.to_pydatetime(),
+                open      = float(row["Open"]),
+                high      = float(row["High"]),
+                low       = float(row["Low"]),
+                close     = float(row["Close"]),
+                volume    = float(row["Volume"]),
+            )
             await self._route(event)
             self.events_processed += 1
 
-        elapsed = time.perf_counter() - self.start_time
+        # Drain any signals/orders/fills triggered by this bar
+            while not self.event_queue.empty():
+                follow_up = await self.event_queue.get()
+                await self._route(follow_up)
+                self.events_processed += 1
+
+        elapsed    = time.perf_counter() - self.start_time
         throughput = self.events_processed / elapsed if elapsed > 0 else 0
 
         print("\n" + "="*50)
@@ -67,7 +76,7 @@ class BacktestEngine:
 
         if event.type == EventType.MARKET:
             # Update portfolio's price tracker first
-            self.portfolio.update_price(event.symbol, event.close)
+            self.portfolio.update_price(event.symbol, event.close, event.timestamp)
             # Then let the strategy decide if it wants to trade
             await self.strategy.on_market(event, self.event_queue)
 
