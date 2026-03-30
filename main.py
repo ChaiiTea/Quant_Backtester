@@ -6,37 +6,33 @@ from backtester.engine            import BacktestEngine
 from stratergies.sma_crossover     import SMACrossover
 from performance.metrics          import calculate_metrics, print_metrics
 
-
 async def main():
-    # ── 1. Configuration ─────────────────────────────────────
     SYMBOL       = "AAPL"
     START_DATE   = "2018-01-01"
     END_DATE     = "2023-12-31"
     INITIAL_CASH = 100_000.0
 
-    # ── 2. Initialize components ─────────────────────────────
     data_handler = DataHandler(
         symbol = SYMBOL,
         start  = START_DATE,
         end    = END_DATE,
-        source = "yfinance",   # change to "csv" if using local file
+        source = "yfinance",  
     )
 
     portfolio = Portfolio(initial_cash=INITIAL_CASH)
 
     strategy = SMACrossover(
         symbol       = SYMBOL,
-        short_window = 10,   # 10-day moving average
-        long_window  = 50,   # 50-day moving average
+        short_window = 10,   
+        long_window  = 50,   
     )
 
     execution_handler = ExecutionHandler(
-        current_prices = portfolio.current_prices,  # shared price reference
-        slippage_pct   = 0.001,   # 0.1% slippage
-        commission     = 1.0,     # $1 per trade
+        current_prices = portfolio.current_prices,  
+        slippage_pct   = 0.001,   
+        commission     = 1.0,     
     )
 
-    # ── 3. Create and run the engine ─────────────────────────
     engine = BacktestEngine(
         data_handler      = data_handler,
         strategy          = strategy,
@@ -46,7 +42,6 @@ async def main():
 
     await engine.run()
 
-    # ── 4. Print performance metrics ─────────────────────────
     metrics = calculate_metrics(portfolio.equity_curve, INITIAL_CASH)
     print_metrics(metrics)
 

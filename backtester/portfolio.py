@@ -1,7 +1,5 @@
-# backtester/portfolio.py
 import asyncio
 from backtester.events import SignalEvent, OrderEvent, FillEvent
-
 
 class Portfolio:
     def __init__(self, initial_cash: float = 100_000.0):
@@ -23,7 +21,6 @@ class Portfolio:
         self.current_prices[symbol] = price
         if timestamp:
             self.current_time = timestamp
-        # Record equity every single day — this is what fixes the Sharpe calculation
         self.equity_curve.append({
             "timestamp": self.current_time,
             "equity":    self.total_equity(),

@@ -1,20 +1,3 @@
-# backtester/engine.py
-# ─────────────────────────────────────────────────────────────
-# The engine is the traffic controller of the whole system.
-# It does ONE thing: pull events off the queue and route them
-# to the correct handler.
-#
-# It doesn't know anything about trading logic — it just knows:
-#   MARKET event  → send to strategy
-#   SIGNAL event  → send to portfolio
-#   ORDER  event  → send to execution handler
-#   FILL   event  → send to portfolio
-#
-# The 'async/await' keywords here are what make the system
-# event-driven and non-blocking. asyncio.Queue is thread-safe
-# and allows multiple coroutines to read/write concurrently.
-# ─────────────────────────────────────────────────────────────
-
 import asyncio
 import time
 from backtester.events import EventType
@@ -28,7 +11,6 @@ class BacktestEngine:
         self.execution_handler = execution_handler
         self.event_queue       = asyncio.Queue()
 
-        # performance tracking
         self.events_processed  = 0
         self.start_time        = None
 
@@ -39,8 +21,6 @@ class BacktestEngine:
 
         self.start_time = time.perf_counter()
 
-    # Process one market event at a time, then drain any
-    # signals/orders/fills it generated before moving to the next
         for timestamp, row in self.data_handler.data.iterrows():
             from backtester.events import MarketEvent
             event = MarketEvent(
@@ -55,7 +35,6 @@ class BacktestEngine:
             await self._route(event)
             self.events_processed += 1
 
-        # Drain any signals/orders/fills triggered by this bar
             while not self.event_queue.empty():
                 follow_up = await self.event_queue.get()
                 await self._route(follow_up)
@@ -72,12 +51,9 @@ class BacktestEngine:
         print("="*50 + "\n")
 
     async def _route(self, event):
-        """Routes a single event to the right handler."""
 
         if event.type == EventType.MARKET:
-            # Update portfolio's price tracker first
             self.portfolio.update_price(event.symbol, event.close, event.timestamp)
-            # Then let the strategy decide if it wants to trade
             await self.strategy.on_market(event, self.event_queue)
 
         elif event.type == EventType.SIGNAL:

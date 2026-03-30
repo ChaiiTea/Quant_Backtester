@@ -6,19 +6,13 @@ from backtester.events import MarketEvent
 
 
 async def generate_synthetic_events(n: int) -> list:
-    """
-    Creates N fake MarketEvents with random prices.
-    Used purely for speed testing — not real trading.
-    """
     events = []
     base_price = 150.0
     ts = datetime(2020, 1, 1)
 
     for i in range(n):
-        # Random walk price simulation
         base_price += random.gauss(0, 0.5)
-        base_price  = max(base_price, 1.0)   # price can't go below $1
-
+        base_price  = max(base_price, 1.0)   
         events.append(MarketEvent(
             symbol    = "BENCH",
             timestamp = ts,
@@ -34,9 +28,6 @@ async def generate_synthetic_events(n: int) -> list:
 
 
 async def run_benchmark(n: int = 500_000):
-    """
-    Pushes N events through an asyncio Queue and measures throughput.
-    """
     print(f"\n[Benchmark] Generating {n:,} synthetic events...")
     events = await generate_synthetic_events(n)
 
@@ -52,20 +43,17 @@ async def run_benchmark(n: int = 500_000):
 
     while not queue.empty():
         event = await queue.get()
-        # Minimal processing — just access the close price
         _ = event.close
         count += 1
 
     elapsed    = time.perf_counter() - start
     throughput = count / elapsed
 
-    print(f"\n{'='*50}")
     print(f"  BENCHMARK RESULTS")
-    print(f"{'='*50}")
+    print(f"{'-'*50}")
     print(f"  Events processed : {count:,}")
     print(f"  Time elapsed     : {elapsed:.4f} sec")
     print(f"  Throughput       : {throughput:,.0f} events/sec")
-    print(f"{'='*50}\n")
 
     return throughput
 
